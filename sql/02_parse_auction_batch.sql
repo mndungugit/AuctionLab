@@ -163,6 +163,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_ParseAuctionBatch
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET ANSI_WARNINGS OFF
 
     -- --------------------------------------------------------
     -- Guard: batch must exist
@@ -203,8 +204,8 @@ BEGIN
     DECLARE @FooterText  NVARCHAR(MAX) = NULL;
     DECLARE @DatePos     INT;
 
-    SELECT @FooterText = STRING_AGG(LTRIM(RTRIM(RawText)), N' ')
-                         WITHIN GROUP (ORDER BY LineNumber)
+    SELECT @FooterText = Cast(STRING_AGG(LTRIM(RTRIM(RawText)), N' ')
+                         WITHIN GROUP (ORDER BY LineNumber) as nvarchar(max))
     FROM stg.AuctionListRaw
     WHERE BatchId = @BatchId;
 
