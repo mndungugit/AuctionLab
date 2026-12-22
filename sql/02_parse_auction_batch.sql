@@ -163,7 +163,7 @@ CREATE OR ALTER PROCEDURE dbo.usp_ParseAuctionBatch
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET ANSI_WARNINGS OFF
+    SET XACT_ABORT ON;   -- must be inside the procedure to take effect
 
     -- --------------------------------------------------------
     -- Guard: batch must exist
@@ -190,6 +190,13 @@ BEGIN
     -- --------------------------------------------------------
     IF @Reparse = 1
     BEGIN
+        -- Decoded VINs reference vehicles (FK_VinDecode_Vehicle), so remove them first.
+        -- Re-run 03_decode_vins.ps1 after a reparse to decode again.
+        DELETE vd
+        FROM dbo.VinDecode vd
+        JOIN dbo.AuctionVehicle v ON v.VehicleId = vd.VehicleId
+        WHERE v.BatchId = @BatchId;
+
         DELETE FROM stg.AuctionListReject WHERE BatchId = @BatchId;
         DELETE FROM dbo.AuctionVehicle    WHERE BatchId = @BatchId;
         PRINT 'Reparse: previous rows removed for BatchId '
@@ -204,8 +211,8 @@ BEGIN
     DECLARE @FooterText  NVARCHAR(MAX) = NULL;
     DECLARE @DatePos     INT;
 
-    SELECT @FooterText = Cast(STRING_AGG(LTRIM(RTRIM(RawText)), N' ')
-                         WITHIN GROUP (ORDER BY LineNumber) as nvarchar(max))
+    SELECT @FooterText = STRING_AGG(CAST(LTRIM(RTRIM(RawText)) AS NVARCHAR(MAX)), N' ')
+                         WITHIN GROUP (ORDER BY LineNumber)
     FROM stg.AuctionListRaw
     WHERE BatchId = @BatchId;
 
